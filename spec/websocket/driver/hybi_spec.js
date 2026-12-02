@@ -1,4 +1,5 @@
 var Hybi = require("../../../lib/websocket/driver/hybi"),
+    Buffer = require('safe-buffer').Buffer,
     deflate = require("permessage-deflate"),
     test = require('jstest').Test
 
@@ -280,6 +281,26 @@ test.describe("Hybi", function() { with(this) {
         driver().parse([0x01, 0x03, 0x48, 0x65, 0x6c])
         driver().parse([0x80, 0x02, 0x6c, 0x6f])
         assertEqual( "Hello", message )
+      }})
+
+      it("does not keep the packet a pending fragment arrived in", function() { with(this) {
+        var packet = Buffer.from([0x01, 0x03, 0x48, 0x65, 0x6c])
+        driver().parse(packet)
+        for (var i = 0, n = packet.length; i < n; i++) packet[i] = 0x58
+        driver().parse([0x80, 0x02, 0x6c, 0x6f])
+        assertEqual( "Hello", message )
+      }})
+
+      it("copies a small fragment out of a large packet carrying the next frame", function() { with(this) {
+        var packet = Buffer.alloc(4096, 0x61), rest, i, n
+        Buffer.from([0x01, 0x03, 0x48, 0x65, 0x6c, 0x80, 0x7e, 0x20, 0x00]).copy(packet)
+        rest = Buffer.alloc(0x2000 - (packet.length - 9), 0x61)
+
+        driver().parse(packet)
+        for (i = 0, n = 5; i < n; i++) packet[i] = 0x58
+        driver().parse(rest)
+
+        assertEqual( "Hel" + new Array(0x2000 + 1).join("a"), message )
       }})
 
       it("parses masked text frames", function() { with(this) {

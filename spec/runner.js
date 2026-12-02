@@ -36,6 +36,7 @@ test.Unit.TestCase.include({
   }
 })
 
+require('./websocket/driver/stream_reader_spec')
 require('./websocket/driver/draft75_examples')
 require('./websocket/driver/draft75_spec')
 require('./websocket/driver/draft76_spec')
